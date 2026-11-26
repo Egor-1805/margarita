@@ -1,7 +1,7 @@
 // Pueblo — service worker
 // Стратегия: stale-while-revalidate — мгновенно отдаём из кэша,
 // в фоне тянем свежую версию и обновляем кэш (обновления доходят со 2-й загрузки).
-const CACHE = 'linguenita-v28';
+const CACHE = 'linguenita-v29';
 const ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,10 @@ const ASSETS = [
   './js/audio.js',
   './js/locations.js',
   './js/sprites.js',
+  './js/sprite-utils.js',
+  './js/sprites-world.js',
+  './js/sprites-people.js',
+  './js/sprites-props.js',
   './js/world.js',
   './js/minigames.js',
   './manifest.webmanifest',
