@@ -33,6 +33,15 @@ export function createWorld(canvas, look, handlers) {
     x: s[0], y: s[1], phase: Math.random() * 6,
     pal: NPC_PALETTES[i % NPC_PALETTES.length],
   }));
+  // постоянный номер прохожего среди одинаковых палитр (по порядку сверху вниз) —
+  // от него зависит облик, поэтому он не должен зависеть от порядка отрисовки
+  {
+    const seen = new Map();
+    [...npcs].sort((a, b) => a.y - b.y).forEach(n => {
+      const k = n.pal.skin + n.pal.hair + n.pal.shirt;
+      n.ord = seen.get(k) || 0; seen.set(k, n.ord + 1);
+    });
+  }
 
   // Ая — секретный NPC, меняет место каждый день
   const AYA_SPOTS = [[9,6],[18,8],[32,12],[11,22],[38,18],[26,6],[14.5,30],[30,24],[8,16],[22,20]];
@@ -170,8 +179,8 @@ export function createWorld(canvas, look, handlers) {
     for (const d of decor) {
       const sx = d.x * T - cam.x, sy = d.y * T - cam.y;
       if (sx < -T * 2 || sx > vw + T * 2 || sy < -T * 2 || sy > vh + T * 2) continue;
-      if (d.type === 'tree') S.drawTree(ctx, sx, sy, T);
-      else if (d.type === 'bush') S.drawBush(ctx, sx, sy, T);
+      if (d.type === 'tree') S.drawTree(ctx, sx, sy, T, d.x, d.y);
+      else if (d.type === 'bush') S.drawBush(ctx, sx, sy, T, d.x, d.y);
       else if (d.type === 'bench') S.drawBench(ctx, sx, sy, T);
       else if (d.type === 'lamp') S.drawLamp(ctx, sx, sy, T);
     }
@@ -221,7 +230,7 @@ export function createWorld(canvas, look, handlers) {
       ctx.restore();
     };
     const ents = [
-      ...npcs.map(n => ({ y: n.y, draw: () => S.drawNPC(ctx, n.x * T - cam.x, n.y * T - cam.y, T, n.pal, n.phase) })),
+      ...npcs.map(n => ({ y: n.y, draw: () => S.drawNPC(ctx, n.x * T - cam.x, n.y * T - cam.y, T, n.pal, n.phase, n.ord) })),
       { y: aya.y, draw: drawAya },
       { y: state.py, draw: () => S.drawPerson(ctx, state.px * T - cam.x, state.py * T - cam.y, T, state.look, state.phase, state.moving) },
     ].sort((a, b) => a.y - b.y);
