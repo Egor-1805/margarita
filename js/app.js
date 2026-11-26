@@ -323,7 +323,7 @@ function showGenderPicker() {
 const TUTORIAL_STEPS = [
   {
     emoji: '👋',
-    text: 'Привет! Я — Фрея, и помогу тебе выучить язык играючи. Начнём с небольшой экскурсии по моему студенческому городку!',
+    text: 'Привет! Я — Полина, и помогу тебе выучить язык играючи. Начнём с небольшой экскурсии по моему студенческому городку!',
   },
   {
     emoji: '🏛️',
@@ -357,49 +357,92 @@ function runTutorial() {
     let step = 0;
 
     const ayaSVG = `<svg viewBox="0 0 80 98" width="80" height="98" xmlns="http://www.w3.org/2000/svg">
-      <!-- длинные прямые волосы (за спиной) -->
-      <path d="M20 38 Q18 70 21 92 L31 92 Q27 66 27 46 Z" fill="#14100c"/>
-      <path d="M60 38 Q62 70 59 92 L49 92 Q53 66 53 46 Z" fill="#14100c"/>
-      <ellipse cx="40" cy="40" rx="21" ry="17" fill="#14100c"/>
-      <!-- блузка -->
-      <rect x="23" y="67" width="34" height="29" rx="8" fill="#ffb3c7"/>
-      <path d="M33 67 L40 74 L47 67" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <defs>
+        <linearGradient id="polHair" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e6c58f"/><stop offset="0.55" stop-color="#c9a06a"/><stop offset="1" stop-color="#a77f4e"/>
+        </linearGradient>
+        <linearGradient id="polHairBack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c9a06a"/><stop offset="1" stop-color="#94703f"/>
+        </linearGradient>
+        <radialGradient id="polSkin" cx="0.45" cy="0.42" r="0.65">
+          <stop offset="0" stop-color="#fff1e4"/><stop offset="0.7" stop-color="#fbdcc4"/><stop offset="1" stop-color="#f1c4a3"/>
+        </radialGradient>
+        <linearGradient id="polNeck" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ebbd9c"/><stop offset="1" stop-color="#f8d8bf"/>
+        </linearGradient>
+        <radialGradient id="polBlush" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#ff9aa8" stop-opacity="0.55"/><stop offset="1" stop-color="#ff9aa8" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="polIris" cx="0.5" cy="0.38" r="0.6">
+          <stop offset="0" stop-color="#8fc8f0"/><stop offset="0.6" stop-color="#4a8fd0"/><stop offset="1" stop-color="#2a5f9e"/>
+        </radialGradient>
+        <linearGradient id="polDress" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c8e2f6"/><stop offset="1" stop-color="#9cc6ea"/>
+        </linearGradient>
+        <linearGradient id="polLips" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ec8f9f"/><stop offset="1" stop-color="#f7aab5"/>
+        </linearGradient>
+        <filter id="polSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.6"/></filter>
+        <filter id="polShade" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter>
+        <clipPath id="polEyeL"><path d="M28 48.2 Q32.6 43.4 37.6 47.6 Q37 51.6 32.6 51.9 Q29.4 51.4 28 48.2 Z"/></clipPath>
+        <clipPath id="polEyeR"><path d="M52 48.2 Q47.4 43.4 42.4 47.6 Q43 51.6 47.4 51.9 Q50.6 51.4 52 48.2 Z"/></clipPath>
+      </defs>
+      <!-- волосы за спиной -->
+      <path d="M22 34 Q16 52 17 72 Q17 86 22 94 Q30 90 30 80 L30 50 Z" fill="url(#polHairBack)"/>
+      <path d="M58 34 Q64 52 63 72 Q63 86 58 94 Q50 90 50 80 L50 50 Z" fill="url(#polHairBack)"/>
+      <ellipse cx="40" cy="38" rx="20" ry="19" fill="url(#polHairBack)"/>
+      <!-- платье -->
+      <path d="M20 98 Q19 80 27 75 Q33 72 40 74 Q47 72 53 75 Q61 80 60 98 Z" fill="url(#polDress)"/>
+      <path d="M31 73.5 Q40 82 49 73.5" stroke="#fff6ee" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <circle cx="36" cy="88" r="1.1" fill="#fff" opacity="0.6"/><circle cx="45" cy="92" r="1.1" fill="#fff" opacity="0.6"/><circle cx="29" cy="93" r="1" fill="#fff" opacity="0.55"/><circle cx="52" cy="86" r="1" fill="#fff" opacity="0.55"/>
       <!-- шея -->
-      <ellipse cx="40" cy="66" rx="6.5" ry="5" fill="#fbe3c9"/>
+      <path d="M35 62 L35 73 Q40 77 45 73 L45 62 Z" fill="url(#polNeck)"/>
+      <ellipse cx="40" cy="66" rx="3" ry="2" fill="#d89f7e" opacity="0.45" filter="url(#polShade)"/>
       <!-- голова -->
-      <ellipse cx="40" cy="50" rx="17.5" ry="18.5" fill="#fbe3c9"/>
-      <!-- прямая чёлка -->
-      <path d="M21 44 Q22 24 40 23 Q58 24 59 44 L59 40 Q58 36 54 39 L50 42 Q48 37 44 40 Q42 42 40 41 Q36 37 32 41 L28 42 Q24 36 21 40 Z" fill="#14100c"/>
-      <!-- пряди у лица -->
-      <path d="M21 40 Q20 52 23 60 Q25 50 24 42 Z" fill="#14100c"/>
-      <path d="M59 40 Q60 52 57 60 Q55 50 56 42 Z" fill="#14100c"/>
-      <!-- заколка -->
-      <rect x="50" y="35" width="9" height="3" rx="1.5" fill="#ff5fa0" transform="rotate(18 54 36)"/>
-      <!-- брови (прямые) -->
-      <path d="M28 45.5 L36 45" stroke="#14100c" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      <path d="M44 45 L52 45.5" stroke="#14100c" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-      <!-- глаза (миндалевидные) -->
-      <path d="M27 50 Q32.5 46.5 38 50 Q32.5 53 27 50 Z" fill="white"/>
-      <path d="M42 50 Q47.5 46.5 53 50 Q47.5 53 42 50 Z" fill="white"/>
-      <circle cx="33" cy="49.8" r="2.5" fill="#241812"/>
-      <circle cx="47" cy="49.8" r="2.5" fill="#241812"/>
-      <circle cx="33.8" cy="48.9" r="0.9" fill="white"/>
-      <circle cx="47.8" cy="48.9" r="0.9" fill="white"/>
-      <!-- верхнее веко -->
-      <path d="M27.5 49 Q32.5 45.8 37.5 49" stroke="#14100c" stroke-width="1.1" fill="none" stroke-linecap="round"/>
-      <path d="M42.5 49 Q47.5 45.8 52.5 49" stroke="#14100c" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+      <path d="M24 44 Q24 30 40 29 Q56 30 56 44 Q56 57 48 63.5 Q44 66.5 40 66.5 Q36 66.5 32 63.5 Q24 57 24 44 Z" fill="url(#polSkin)"/>
+      <!-- передние пряди по плечам -->
+      <path d="M25 38 Q19 52 21 66 Q22.5 76 19 87 Q24 86 26.5 80 Q28 84 27 89 Q31 84 30 74 Q29.5 62 28.5 50 Z" fill="url(#polHair)"/>
+      <path d="M55 38 Q61 52 59 66 Q57.5 76 61 87 Q56 86 53.5 80 Q52 84 53 89 Q49 84 50 74 Q50.5 62 51.5 50 Z" fill="url(#polHair)"/>
+      <!-- верх волос, пробор и чёлка набок -->
+      <path d="M23.5 48 Q20 23 40 20.5 Q60 21.5 56.5 48 Q55.5 38 51 33 Q46 30 35 26.5 Q31 34 26 38 Q24 42 23.5 48 Z" fill="url(#polHair)"/>
+      <path d="M35 26 Q38 35 50 37.5 Q54 39 56 44 Q57 33 50 28 Q43 24.5 35 26 Z" fill="url(#polHair)"/>
+      <path d="M35 26 Q32 33 27 37.5 Q30 31 33 26.5 Z" fill="#b48a55" opacity="0.5"/>
+      <!-- блики на волосах -->
+      <path d="M27 29 Q31 23.5 36 22.8" stroke="#fbe9c4" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8" filter="url(#polSoft)"/>
+      <path d="M41 23 Q48 23.5 53 28" stroke="#fbe9c4" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8" filter="url(#polSoft)"/>
+      <path d="M40 30 Q45 34.5 51 35.5" stroke="#f6dfb2" stroke-width="0.9" fill="none" stroke-linecap="round" opacity="0.6"/>
+      <!-- веночек -->
+      <ellipse cx="25.6" cy="30.5" rx="1.6" ry="0.75" fill="#9cc79a" transform="rotate(-50 25.6 30.5)"/>
+      <ellipse cx="30.3" cy="25.6" rx="1.5" ry="0.7" fill="#9cc79a" transform="rotate(-30 30.3 25.6)"/>
+      <circle cx="27.6" cy="28.4" r="2.2" fill="#f9c6d3"/><circle cx="27.6" cy="28.4" r="0.8" fill="#f6d98c"/>
+      <circle cx="32.4" cy="24.6" r="1.8" fill="#fffaf6"/><circle cx="32.4" cy="24.6" r="0.7" fill="#f6d98c"/>
+      <circle cx="24.3" cy="33" r="1.6" fill="#cfe4fa"/><circle cx="24.3" cy="33" r="0.6" fill="#f6d98c"/>
+      <!-- брови -->
+      <path d="M28.6 42.4 Q32 40.6 35.8 41.8" stroke="#c19a68" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+      <path d="M44.2 41.8 Q48 40.6 51.4 42.4" stroke="#c19a68" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+      <!-- глаза -->
+      <path d="M28 48.2 Q32.6 43.4 37.6 47.6 Q37 51.6 32.6 51.9 Q29.4 51.4 28 48.2 Z" fill="#fffdfb"/>
+      <path d="M52 48.2 Q47.4 43.4 42.4 47.6 Q43 51.6 47.4 51.9 Q50.6 51.4 52 48.2 Z" fill="#fffdfb"/>
+      <g clip-path="url(#polEyeL)"><circle cx="33" cy="48.4" r="3.3" fill="url(#polIris)"/><circle cx="33" cy="48.6" r="1.35" fill="#1d3557"/><ellipse cx="33" cy="45.6" rx="4" ry="1.1" fill="#2a4f80" opacity="0.25"/></g>
+      <g clip-path="url(#polEyeR)"><circle cx="47" cy="48.4" r="3.3" fill="url(#polIris)"/><circle cx="47" cy="48.6" r="1.35" fill="#1d3557"/><ellipse cx="47" cy="45.6" rx="4" ry="1.1" fill="#2a4f80" opacity="0.25"/></g>
+      <circle cx="34.1" cy="47.5" r="1.05" fill="#fff"/><circle cx="31.9" cy="49.8" r="0.5" fill="#fff" opacity="0.9"/>
+      <circle cx="48.1" cy="47.5" r="1.05" fill="#fff"/><circle cx="45.9" cy="49.8" r="0.5" fill="#fff" opacity="0.9"/>
+      <!-- верхние веки с ресницами (одна линия) -->
+      <path d="M37.8 47.9 Q33 43.2 28.3 47.4 Q27.4 47.6 26.6 47 Q27.4 48.2 27.9 48.6 Q32.8 44.9 37.8 47.9 Z" fill="#7a5634" stroke="#7a5634" stroke-width="0.35" stroke-linejoin="round"/>
+      <path d="M42.2 47.9 Q47 43.2 51.7 47.4 Q52.6 47.6 53.4 47 Q52.6 48.2 52.1 48.6 Q47.2 44.9 42.2 47.9 Z" fill="#7a5634" stroke="#7a5634" stroke-width="0.35" stroke-linejoin="round"/>
+      <path d="M29.6 50.6 Q32.8 52.6 36.6 50.3" stroke="#c99a7a" stroke-width="0.45" fill="none" stroke-linecap="round" opacity="0.6"/>
+      <path d="M43.4 50.3 Q47.2 52.6 50.4 50.6" stroke="#c99a7a" stroke-width="0.45" fill="none" stroke-linecap="round" opacity="0.6"/>
       <!-- нос -->
-      <path d="M40 53 Q41 56 40 57.5" stroke="#dcae86" stroke-width="1" fill="none" stroke-linecap="round"/>
-      <!-- губы -->
-      <ellipse cx="40" cy="61.5" rx="4.6" ry="1.9" fill="#e8788e"/>
-      <path d="M35.5 61.5 Q40 64.3 44.5 61.5" stroke="#c05a72" stroke-width="0.8" fill="none" stroke-linecap="round"/>
+      <path d="M40.6 53 Q41.3 55.2 40.3 56.3" stroke="#e0a988" stroke-width="0.6" fill="none" stroke-linecap="round" opacity="0.6"/>
+      <ellipse cx="40" cy="56.8" rx="1.5" ry="0.6" fill="#e7ab8c" opacity="0.35" filter="url(#polSoft)"/>
       <!-- румянец -->
-      <ellipse cx="27" cy="55.5" rx="3.4" ry="2" fill="rgba(255,150,160,0.3)"/>
-      <ellipse cx="53" cy="55.5" rx="3.4" ry="2" fill="rgba(255,150,160,0.3)"/>
-      <!-- серьги -->
-      <circle cx="23.5" cy="59" r="1.2" fill="#ffd700"/>
-      <circle cx="56.5" cy="59" r="1.2" fill="#ffd700"/>
-    </svg>`;
+      <ellipse cx="29.5" cy="54.6" rx="4.4" ry="2.8" fill="url(#polBlush)"/>
+      <ellipse cx="50.5" cy="54.6" rx="4.4" ry="2.8" fill="url(#polBlush)"/>
+      <!-- губы, лёгкая улыбка -->
+      <path d="M37.2 59.8 Q38.8 59.1 40 59.6 Q41.2 59.1 42.8 59.8 Q40 62.6 37.2 59.8 Z" fill="url(#polLips)"/>
+      <path d="M36.4 59.5 Q40 61.4 43.6 59.5" stroke="#d26f84" stroke-width="0.55" fill="none" stroke-linecap="round"/>
+      <ellipse cx="40.5" cy="61" rx="0.9" ry="0.3" fill="#fff" opacity="0.45"/>
+      </svg>`;
 
     const highlights = {
       buildings: '🏛️ Здания — подойди к двери',
@@ -416,7 +459,7 @@ function runTutorial() {
 
       ov.querySelector('.tut-inner').innerHTML = `
         <div class="tut-aya">${ayaSVG}</div>
-        <div class="tut-name">Фрея</div>
+        <div class="tut-name">Полина</div>
         <div class="tut-bubble">
           <div class="tut-emoji">${s.emoji}</div>
           <p class="tut-text">${s.text}</p>
@@ -458,14 +501,14 @@ async function talkAya() {
     const g = store.getGame();
     const dayKey = store.todayKey();
     if (g.ayaGiftDay === dayKey) {
-      toast('🌸 Фрея улыбается, но бонус уже дала сегодня!');
+      toast('🌸 Полина улыбается, но бонус уже дала сегодня!');
       return;
     }
     await new Promise((resolve) => {
       const ov = el(`<div class="mg-overlay"><div class="mg-card"><div class="mg-intro" style="text-align:center;padding:2rem 1.5rem">
         <div style="font-size:3.5rem;margin-bottom:.5rem">🌸</div>
-        <h2 style="margin:.25rem 0;font-size:1.4rem">Фрея</h2>
-        <div style="font-size:1.1rem;margin:1rem 0;color:var(--c-text)">Подарок от Фреи!</div>
+        <h2 style="margin:.25rem 0;font-size:1.4rem">Полина</h2>
+        <div style="font-size:1.1rem;margin:1rem 0;color:var(--c-text)">Подарок от Полины!</div>
         <div style="font-size:2.5rem;font-weight:700;color:#e6b800">🪙 +50</div>
         <button class="mg-btn" id="ayaOk" style="margin-top:1.5rem">Спасибо! 😊</button>
       </div></div></div>`);
@@ -475,7 +518,7 @@ async function talkAya() {
     g.ayaGiftDay = dayKey;
     store.addRewards(50, 0);
     store.save(); hud();
-    toast('🌸 +50 🪙 от Фреи!');
+    toast('🌸 +50 🪙 от Полины!');
   } finally { world.resume(); }
 }
 

@@ -889,8 +889,12 @@ export function drawNPC(ctx, sx, sy, T, pal, phase) {
   const bob = Math.sin(phase * 0.5) * 0.8;
   const yy = sy + bob;
 
+  const hero = !!pal.hero;
   // мягкая тень
   softShadow(ctx, sx, sy + 11 * u, 8 * u, 4 * u, 0.2);
+
+  // героиня: длинные волосы — задний слой, ниже плеч (за телом)
+  if (hero) drawHeroHairBack(ctx, sx, yy, u, pal.hair);
 
   // ноги — овалы, без углов
   const legColor = shade(pal.skin, -0.1);
@@ -939,6 +943,9 @@ export function drawNPC(ctx, sx, sy, T, pal, phase) {
   ctx.fillStyle = nhg;
   ctx.beginPath(); ctx.ellipse(sx, yy - 6 * u, 6.2 * u, 6.4 * u, 0, 0, Math.PI * 2); ctx.fill();
 
+  if (hero) {
+    drawHeroHairFront(ctx, sx, yy, u, pal.hair);
+  } else {
   // волосы NPC с объёмным градиентом — течные пряди вместо блоков
   const nHairG = ctx.createLinearGradient(sx - 5.5 * u, yy - 13 * u, sx + 4.5 * u, yy - 4 * u);
   nHairG.addColorStop(0, shade(pal.hair, 0.3)); nHairG.addColorStop(0.4, shade(pal.hair, 0.04));
@@ -956,7 +963,11 @@ export function drawNPC(ctx, sx, sy, T, pal, phase) {
   }
   ctx.strokeStyle = 'rgba(255,240,220,0.3)'; ctx.lineWidth = 0.8 * u; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(sx - 3.6 * u, yy - 13.6 * u); ctx.quadraticCurveTo(sx, yy - 14.9 * u, sx + 3.2 * u, yy - 13.4 * u); ctx.stroke();
+  }
 
+  if (hero) {
+    drawHeroFace(ctx, sx, yy, u, pal);
+  } else {
   // румянец
   ctx.save(); ctx.globalCompositeOperation = 'multiply';
   for (const bx of [-1, 1]) {
@@ -996,18 +1007,183 @@ export function drawNPC(ctx, sx, sy, T, pal, phase) {
   // улыбка
   ctx.strokeStyle = shade(pal.skin, -0.3); ctx.lineWidth = 0.9 * u; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(sx, yy - 2.6 * u, 1.9 * u, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  }
 
   // значок разговора — с мягким фоном
-  const floatY = yy - 14 * u - (1 + Math.sin(phase)) * 1.5 * u;
-  softShadow(ctx, sx, floatY + T * 0.05, T * 0.26, T * 0.15, 0.12);
-  const bubbleG = ctx.createRadialGradient(sx - T * 0.06, floatY - T * 0.06, 0, sx, floatY, T * 0.26);
+  // у героини — сбоку от головы и поменьше, чтобы не закрывать лицо и веночек
+  const bk = hero ? 0.72 : 1;
+  const bx = hero ? sx + 9.6 * u : sx;
+  const floatY = hero ? yy - 12 * u - (1 + Math.sin(phase)) * 1.2 * u
+                      : yy - 14 * u - (1 + Math.sin(phase)) * 1.5 * u;
+  softShadow(ctx, bx, floatY + T * 0.05 * bk, T * 0.26 * bk, T * 0.15 * bk, 0.12);
+  const bubbleG = ctx.createRadialGradient(bx - T * 0.06 * bk, floatY - T * 0.06 * bk, 0, bx, floatY, T * 0.26 * bk);
   bubbleG.addColorStop(0, '#ffffff'); bubbleG.addColorStop(1, '#f0eee8');
   ctx.fillStyle = bubbleG;
-  ctx.beginPath(); ctx.arc(sx, floatY, T * 0.24, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(bx, floatY, T * 0.24 * bk, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(100,150,200,0.4)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(sx, floatY, T * 0.24, 0, Math.PI * 2); ctx.stroke();
-  ctx.font = `${Math.round(T * 0.38)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('💬', sx, floatY);
+  ctx.beginPath(); ctx.arc(bx, floatY, T * 0.24 * bk, 0, Math.PI * 2); ctx.stroke();
+  ctx.font = `${Math.round(T * 0.38 * bk)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('💬', bx, floatY);
+}
+
+// ---------- героиня (Полина): длинные светло-русые волосы, веночек, нежное лицо ----------
+function heroHairGrad(ctx, sx, yy, u, hair, top, bottom) {
+  const g = ctx.createLinearGradient(sx - 6 * u, yy + top * u, sx + 5 * u, yy + bottom * u);
+  g.addColorStop(0, shade(hair, 0.32)); g.addColorStop(0.4, shade(hair, 0.06));
+  g.addColorStop(0.8, shade(hair, -0.12)); g.addColorStop(1, shade(hair, -0.22));
+  return g;
+}
+
+function drawHeroHairBack(ctx, sx, yy, u, hair) {
+  // задняя масса волос — мягкие волны ниже плеч
+  ctx.fillStyle = heroHairGrad(ctx, sx, yy, u, shade(hair, -0.08), -14, 6);
+  ctx.beginPath();
+  ctx.moveTo(sx - 6.4 * u, yy - 10.5 * u);
+  ctx.bezierCurveTo(sx - 8.8 * u, yy - 5 * u, sx - 8.9 * u, yy + 1 * u, sx - 7.6 * u, yy + 4.6 * u);
+  ctx.quadraticCurveTo(sx - 6.6 * u, yy + 6.6 * u, sx - 5 * u, yy + 5.2 * u);
+  ctx.quadraticCurveTo(sx - 2.5 * u, yy + 6.4 * u, sx, yy + 5.2 * u);
+  ctx.quadraticCurveTo(sx + 2.5 * u, yy + 6.4 * u, sx + 5 * u, yy + 5.2 * u);
+  ctx.quadraticCurveTo(sx + 6.6 * u, yy + 6.6 * u, sx + 7.6 * u, yy + 4.6 * u);
+  ctx.bezierCurveTo(sx + 8.9 * u, yy + 1 * u, sx + 8.8 * u, yy - 5 * u, sx + 6.4 * u, yy - 10.5 * u);
+  ctx.closePath(); ctx.fill();
+  // тёплые блики-пряди сзади
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,236,200,0.3)'; ctx.lineWidth = 0.6 * u; ctx.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(sx + side * 7.2 * u, yy - 5 * u);
+    ctx.quadraticCurveTo(sx + side * 8.2 * u, yy, sx + side * 7 * u, yy + 4 * u); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawHeroHairFront(ctx, sx, yy, u, hair) {
+  const g = heroHairGrad(ctx, sx, yy, u, hair, -15, -2);
+  ctx.fillStyle = g;
+  // длинные передние пряди — спадают на плечи
+  for (const side of [-1, 1]) {
+    const x0 = sx + side * 6.5 * u, y0 = yy - 9.6 * u;
+    const xE = sx + side * 5.4 * u, yE = yy + 3.4 * u;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.bezierCurveTo(x0 + side * 1.6 * u, y0 + 5 * u, xE + side * 2 * u, yE - 5 * u, xE, yE);
+    ctx.bezierCurveTo(xE - side * 0.6 * u, yE - 3.5 * u, x0 - side * 1.6 * u, y0 + 6 * u, x0 - side * 1.9 * u, y0 + 1.2 * u);
+    ctx.closePath(); ctx.fill();
+  }
+  // макушка + чёлка единым контуром — без плоского края, лоб и брови открыты
+  ctx.beginPath();
+  ctx.moveTo(sx - 6.4 * u, yy - 8.4 * u);
+  ctx.bezierCurveTo(sx - 7 * u, yy - 15.6 * u, sx + 6.8 * u, yy - 15.8 * u, sx + 6.4 * u, yy - 8.6 * u);
+  // нижний край — мягкие фестоны-прядки
+  ctx.quadraticCurveTo(sx + 5 * u, yy - 10.4 * u, sx + 3.1 * u, yy - 10 * u);
+  ctx.quadraticCurveTo(sx + 1.6 * u, yy - 11 * u, sx, yy - 10.3 * u);
+  ctx.quadraticCurveTo(sx - 1.7 * u, yy - 11 * u, sx - 3.2 * u, yy - 10 * u);
+  ctx.quadraticCurveTo(sx - 5.2 * u, yy - 10.3 * u, sx - 6.4 * u, yy - 8.4 * u);
+  ctx.closePath(); ctx.fill();
+  // блики по прядям
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,244,220,0.45)'; ctx.lineWidth = 0.8 * u; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx - 4.2 * u, yy - 12.6 * u); ctx.quadraticCurveTo(sx - 0.5 * u, yy - 14.2 * u, sx + 3 * u, yy - 12.9 * u); ctx.stroke();
+  ctx.lineWidth = 0.5 * u; ctx.strokeStyle = 'rgba(255,244,220,0.32)';
+  for (const side of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(sx + side * 6.6 * u, yy - 7 * u);
+    ctx.quadraticCurveTo(sx + side * 7.4 * u, yy - 2 * u, sx + side * 6 * u, yy + 2 * u); ctx.stroke();
+  }
+  ctx.restore();
+  drawHeroWreath(ctx, sx, yy, u);
+}
+
+function drawHeroWreath(ctx, sx, yy, u) {
+  // веночек: васильки, ромашки, розовые цветочки
+  const cx = sx, cy = yy - 10.4 * u, rx = 6.3 * u, ry = 3.6 * u;
+  const n = 7;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * (1.12 + 0.76 * i / (n - 1));
+    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  // листики между цветами
+  ctx.fillStyle = '#7fb069';
+  for (let i = 0; i < n - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+    const ang = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
+    ctx.beginPath(); ctx.ellipse(mx, my - 0.3 * u, 1.1 * u, 0.5 * u, ang - 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  const colors = ['#ffc4d3', '#7fa8e8', '#fffaf2', '#ff9fb6', '#fffaf2', '#7fa8e8', '#ffc4d3'];
+  pts.forEach(([px, py], i) => {
+    const big = i === 3;
+    const pr = (big ? 0.85 : 0.65) * u, off = (big ? 0.85 : 0.65) * u;
+    ctx.fillStyle = colors[i];
+    for (let k = 0; k < 5; k++) {
+      const a = k * Math.PI * 2 / 5 - Math.PI / 2;
+      ctx.beginPath(); ctx.arc(px + Math.cos(a) * off, py + Math.sin(a) * off, pr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = colors[i] === '#7fa8e8' ? '#fff3c4' : '#f6c14b';
+    ctx.beginPath(); ctx.arc(px, py, (big ? 0.55 : 0.42) * u, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+function drawHeroFace(ctx, sx, yy, u, pal) {
+  // нежный румянец
+  ctx.save(); ctx.globalCompositeOperation = 'multiply';
+  for (const bx of [-1, 1]) {
+    const bxp = sx + bx * 3.5 * u, byp = yy - 4 * u;
+    const bg = ctx.createRadialGradient(bxp, byp, 0, bxp, byp, 1.8 * u);
+    bg.addColorStop(0, 'rgba(255,150,165,0.42)'); bg.addColorStop(1, 'rgba(255,150,165,0)');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.ellipse(bxp, byp, 1.8 * u, 1.2 * u, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  // тонкие брови дугой, чуть темнее волос
+  ctx.strokeStyle = shade(pal.hair, -0.24); ctx.lineWidth = 0.48 * u; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx - 3.7 * u, yy - 8.9 * u); ctx.quadraticCurveTo(sx - 2.4 * u, yy - 9.7 * u, sx - 1.1 * u, yy - 9.1 * u); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx + 1.1 * u, yy - 9.1 * u); ctx.quadraticCurveTo(sx + 2.4 * u, yy - 9.7 * u, sx + 3.7 * u, yy - 8.9 * u); ctx.stroke();
+
+  // голубые глаза
+  const eye = pal.eyes || pal.hair;
+  for (const side of [-1, 1]) {
+    const ex = sx + side * 2.4 * u, ey = yy - 6.4 * u;
+    const wg = ctx.createRadialGradient(ex, ey - 0.1 * u, 0, ex, ey, 1.8 * u);
+    wg.addColorStop(0, '#ffffff'); wg.addColorStop(1, '#eef0f4');
+    ctx.fillStyle = wg;
+    ctx.beginPath(); ctx.ellipse(ex, ey, 1.75 * u, 1.5 * u, 0, 0, Math.PI * 2); ctx.fill();
+    const ig = ctx.createRadialGradient(ex, ey + 0.35 * u, 0.1 * u, ex, ey, 1.15 * u);
+    ig.addColorStop(0, shade(eye, 0.45)); ig.addColorStop(0.55, shade(eye, 0.05)); ig.addColorStop(1, shade(eye, -0.35));
+    ctx.fillStyle = ig;
+    ctx.beginPath(); ctx.arc(ex, ey + 0.05 * u, 1.15 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e2a3a';
+    ctx.beginPath(); ctx.arc(ex, ey + 0.05 * u, 0.48 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath(); ctx.arc(ex - 0.42 * u, ey - 0.42 * u, 0.4 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.arc(ex + 0.45 * u, ey + 0.45 * u, 0.2 * u, 0, Math.PI * 2); ctx.fill();
+    // ресницы — одна тонкая линия по верхнему веку с лёгким хвостиком наружу
+    ctx.strokeStyle = '#6b4a36'; ctx.lineWidth = 0.32 * u; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 1.76 * u, 1.5 * u, 0, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+    const ox = ex + side * 1.76 * u * Math.cos(Math.PI * 0.1), oy = ey - 1.5 * u * Math.sin(Math.PI * 0.1);
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.quadraticCurveTo(ox + side * 0.35 * u, oy - 0.1 * u, ox + side * 0.55 * u, oy - 0.45 * u); ctx.stroke();
+  }
+
+  // тонкий маленький носик — короткий светлый штрих
+  ctx.save();
+  ctx.strokeStyle = shade(pal.skin, -0.16); ctx.lineWidth = 0.42 * u; ctx.lineCap = 'round'; ctx.globalAlpha = 0.6;
+  ctx.beginPath(); ctx.arc(sx, yy - 4.35 * u, 0.42 * u, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  ctx.restore();
+
+  // розовые губки-улыбка
+  const mY = yy - 2.1 * u;
+  const lg = ctx.createLinearGradient(0, mY - 0.4 * u, 0, mY + 0.8 * u);
+  lg.addColorStop(0, '#f08a9b'); lg.addColorStop(1, '#e06a80');
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.moveTo(sx - 1.3 * u, mY);
+  ctx.quadraticCurveTo(sx, mY + 1.5 * u, sx + 1.3 * u, mY);
+  ctx.quadraticCurveTo(sx, mY + 0.5 * u, sx - 1.3 * u, mY);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#d4607a'; ctx.lineWidth = 0.35 * u; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx - 1.3 * u, mY); ctx.quadraticCurveTo(sx, mY + 0.5 * u, sx + 1.3 * u, mY); ctx.stroke();
 }
 
 // ---------- дерево ----------

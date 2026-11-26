@@ -38,7 +38,7 @@ export function createWorld(canvas, look, handlers) {
   const AYA_SPOTS = [[9,6],[18,8],[32,12],[11,22],[38,18],[26,6],[14.5,30],[30,24],[8,16],[22,20]];
   const ayaIdx = Math.floor(Date.now() / 86400000) % AYA_SPOTS.length;
   const aya = { x: AYA_SPOTS[ayaIdx][0], y: AYA_SPOTS[ayaIdx][1], phase: 0,
-    pal: { skin: '#fbe3c9', hair: '#14100c', shirt: '#ffb3c7' } };
+    pal: { skin: '#fbe6d4', hair: '#d9b77e', shirt: '#9cc3e6', eyes: '#4a8fd0', hero: true } };
 
   // сундуки
   const chests = CHEST_SPOTS.map(c => ({ ...c }));
@@ -146,7 +146,7 @@ export function createWorld(canvas, look, handlers) {
       if (d < bestD) { bestD = d; best = { type: 'monument', ref: mon, label: mon.label }; }
     }
     const da = Math.hypot(state.px - aya.x, state.py - aya.y - 0.3);
-    if (da < bestD) { bestD = da; best = { type: 'aya', ref: aya, label: '🌸 Фрея' }; }
+    if (da < bestD) { bestD = da; best = { type: 'aya', ref: aya, label: '🌸 Полина' }; }
     const dd = Math.hypot(state.px - daily.x, state.py - daily.y);
     if (dd < bestD) {
       bestD = dd;
@@ -216,8 +216,8 @@ export function createWorld(canvas, look, handlers) {
       ctx.font = `bold ${fs}px sans-serif`;
       ctx.textAlign = 'center';
       const ny = ay - T * 0.72;
-      ctx.strokeStyle = '#7b3fa5'; ctx.lineWidth = 3; ctx.strokeText('Фрея', ax, ny);
-      ctx.fillStyle = '#fff'; ctx.fillText('Фрея', ax, ny);
+      ctx.strokeStyle = '#7b3fa5'; ctx.lineWidth = 3; ctx.strokeText('Полина', ax, ny);
+      ctx.fillStyle = '#fff'; ctx.fillText('Полина', ax, ny);
       ctx.restore();
     };
     const ents = [
