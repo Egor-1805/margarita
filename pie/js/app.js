@@ -148,6 +148,11 @@ function mkFood(o){
   f.st = [...new Set(toks(f.syn||''))];
   f.ph = [norm(f.n), ...String(f.syn||'').split(',').map(norm).filter(Boolean)];
   f.phs = f.ph.map(p => toks(p).join(' '));
+  const rw = str => [...new Set(norm(str).split(' ').filter(w => w && !STOP.has(w)))];
+  f.nw = norm(f.n).split(' ').filter(w => w && !STOP.has(w));
+  const synRaw = rw(f.syn||''); const synSt = synRaw.map(stem);
+  f.st = []; f.sw = [];
+  synSt.forEach((w, i) => { f.st.push(w); f.sw.push(synRaw[i]); });
   return f;
 }
 function buildIndex(){
@@ -161,29 +166,40 @@ function buildIndex(){
     FOODS.push(f); BYID[f.id] = f;
   });
 }
-function search(q, limit=30){
+function search(q, limit=30, unit=null){
+  // «кофе с молоком без сахара»: если такой фразы целиком нет — ищем без уточнения «без …»
+  if (/(^|\s)без\s+[а-яa-z]/i.test(q)){
+    const full = searchCore(q, limit, unit);
+    if (full[0] && full[0].s >= 40) return full;
+    const short = q.replace(/(^|\s)без\s+[а-яёa-z]+/gi, ' ').replace(/\s+/g, ' ').trim();
+    const r = short ? searchCore(short, limit, unit) : [];
+    return r.length ? r : full;
+  }
+  return searchCore(q, limit, unit);
+}
+function searchCore(q, limit=30, unit=null){
   const qn = norm(q); if (!qn) return [];
-  const qt = toks(q); if (!qt.length) return [];
+  const qr = norm(q).split(' ').filter(w => w && !STOP.has(w));   // исходные слова запроса
+  const qt = qr.map(stem); if (!qt.length) return [];
   const qs = qt.join(' ');
+  const single = qt.length === 1;
   const out = [];
   for (const f of FOODS){
     let s = 0, matched = 0;
     if (f.ph.includes(qn) || f.phs.includes(qs)) s += 40;
     else if (f.ph.some(p => p.startsWith(qn))) s += 14;
-    else if (f.ph.some(p => p.includes(qn))) s += 6;
-    for (const t of qt){
+    else if (qn.length >= 4 && f.ph.some(p => p.includes(qn))) s += 6;
+    for (let k=0; k<qt.length; k++){
+      const t = qt[k], r = qr[k], minPre = single ? 2 : 3;
       let b = 0;
-      for (const w of f.nt){
-        if (w===t) b = Math.max(b, 10);
-        else if (t.length>=2 && w.startsWith(t)) b = Math.max(b, 7);
-        else if (w.length>=4 && t.startsWith(w)) b = Math.max(b, 5);
-        else if (t.length>=5 && lev1(t,w)) b = Math.max(b, 4);
-      }
-      for (const w of f.st){
-        if (w===t) b = Math.max(b, 8.5);
-        else if (t.length>=2 && w.startsWith(t)) b = Math.max(b, 6);
-        else if (w.length>=4 && t.startsWith(w)) b = Math.max(b, 4);
-        else if (t.length>=5 && lev1(t,w)) b = Math.max(b, 3);
+      for (const [ws, wr, full, part, tail, fz] of [[f.nt, f.nw, 10, 7, 5, 4], [f.st, f.sw, 8.5, 6, 4, 3]]){
+        for (let x=0; x<ws.length; x++){
+          const w = ws[x], raw = wr[x] || w;
+          if (w===t) b = Math.max(b, full);
+          else if (r.length>=minPre && raw.startsWith(r)) b = Math.max(b, part);   // «кури» → «курица», но «бань» ≠ «банан»
+          else if (w.length>=4 && t.startsWith(w)) b = Math.max(b, tail);
+          else if (t.length>=5 && lev1(t,w)) b = Math.max(b, fz);
+        }
       }
       if (b) matched++;
       s += b;
@@ -195,10 +211,15 @@ function search(q, limit=30){
     s -= (f.rank>0 ? f.rank : 0)*0.0025;             // популярное выше
     s += Math.min(S.freq[f.id]||0, 6)*1.2;            // чем чаще ешь — тем выше
     if (f.rank === -1) s += 2;
-    out.push({f, s});
+    if (unit && (f.por||[]).some(p => p.u === unit)) s += 3;   // «3 шт» — у продукта есть штуки
+    out.push({f, s, cov});
   }
-  out.sort((a,b) => b.s - a.s);
-  return out.slice(0, limit);
+  // случайные частичные совпадения не показываем: лучше честное «не найдено» и мировая база
+  const maxCov = out.reduce((m, o) => Math.max(m, o.cov), 0);
+  let res = out.filter(o => o.cov >= maxCov - 1e-9);
+  if (maxCov < 1) res = res.filter(o => o.s >= 2);
+  res.sort((a,b) => b.s - a.s);
+  return res.slice(0, limit);
 }
 
 // ───────────────────────── разбор «200 г курицы, 2 эклера»
@@ -229,11 +250,13 @@ const UNITS = [
   [/^(зубчик[а-яa-z]*|зубц[а-яa-z]*)$/, 'зубчик'],
   [/^(лист[а-яa-z]*)$/, 'лист'],
   [/^(скуп[а-яa-z]*|мерн[а-яa-z]*)$/, 'скуп'],
+  [/^(кесе|пиал[а-я]*)$/, 'кесе'],
+  [/^(сет[а-я]*)$/, 'сет'],
   [/^(маленьк[а-яa-z]*)$/, 'маленький'],
   [/^(средн[а-яa-z]*)$/, 'средний'],
   [/^(больш[а-яa-z]*)$/, 'большой'],
 ];
-const UNIT_DEF = {'шт':0,'ст.л.':15,'ч.л.':5,'стакан':250,'чашка':250,'тарелка':300,'порция':0,'кусок':0,'ломтик':25,'бутылка':500,'банка':330,'горсть':30,'пачка':100,'шампур':200,'бокал':150,'рюмка':50,'шарик':60,'долька':10,'зубчик':5,'лист':50,'скуп':30};
+const UNIT_DEF = {'шт':0,'ст.л.':15,'ч.л.':5,'стакан':250,'чашка':250,'тарелка':300,'порция':0,'кусок':0,'ломтик':25,'бутылка':500,'банка':330,'горсть':30,'пачка':100,'шампур':200,'бокал':150,'рюмка':50,'шарик':60,'долька':10,'зубчик':5,'лист':50,'скуп':30,'кесе':250,'сет':900};
 function unitOf(word){ for (const [re, u, m] of UNITS) if (re.test(word)) return {u, m}; return null; }
 function portionG(f, u){
   const p = f.por || [];
@@ -246,12 +269,25 @@ function portionG(f, u){
 function splitInput(text){
   text = text.replace(/(\d),(\d)/g, '$1.$2');
   if ((text.match(/\d+/g)||[]).length >= 2) text = text.replace(/\s+и\s+/gi, ',');
-  return text.split(/[,;\n+]|\s+и\s+(?=\d|один|одн|два|две|три|четыр|пять|пол|стакан|тарел|порци|кус|ломт|чашк|бутыл|банк)/i).map(s=>s.trim()).filter(Boolean);
+  const parts = text.split(/[,;\n+]|\s+и\s+(?=\d|один|одн|два|две|три|четыр|пять|пол|стакан|тарел|порци|кус|ломт|чашк|бутыл|банк)/i).map(s=>s.trim()).filter(Boolean);
+  // «биг мак и картошка фри» — два продукта; «огурцы и помидоры» в составе салата — оставляем, если фраза целиком известна
+  const out = [];
+  for (const seg of parts){
+    const m = seg.split(/\s+и\s+/i);
+    if (m.length === 2){
+      const whole = search(parseSeg(seg).query, 1)[0];
+      const a = search(parseSeg(m[0]).query, 1)[0], b = search(parseSeg(m[1]).query, 1)[0];
+      if ((!whole || whole.s < 40) && a && b && a.cov === 1 && b.cov === 1 && a.s >= 14 && b.s >= 14){ out.push(m[0].trim(), m[1].trim()); continue; }
+    }
+    out.push(seg);
+  }
+  return out;
 }
 function parseSeg(seg){
   let s = seg.toLowerCase().replace(/ё/g,'е')
     .replace(/столов[а-яa-z]*\s+лож[а-яa-z]*|ст\.\s*л\.?|ст\.л\.?/g, ' стл ')
     .replace(/чайн[а-яa-z]*\s+лож[а-яa-z]*|ч\.\s*л\.?|ч\.л\.?/g, ' чл ')
+    .replace(/пол[-\s]?литр[а-я]*/g, ' 0.5 л ')
     .replace(/(\d)\s*\/\s*(\d)/g, (m,a,b)=> String(+a/+b))
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/(\d)([a-zа-я])/g, '$1 $2')
@@ -397,7 +433,7 @@ function runDemo(){
       if (!$('#demoTxt')) return;
       txt.textContent = phrase.slice(0, ++n);
       if (n < phrase.length) { UI.demoT = setTimeout(type, 45 + Math.random()*55); return; }
-      const rows = splitInput(phrase).map(parseSeg).map(ps => { const r = search(ps.query,1)[0]; return r && {f:r.f, g:gramsFor(r.f, ps), ps}; }).filter(Boolean);
+      const rows = splitInput(phrase).map(parseSeg).map(ps => { const r = search(ps.query,1,ps.unit)[0]; return r && {f:r.f, g:gramsFor(r.f, ps), ps}; }).filter(Boolean);
       rows.forEach((r, i) => setTimeout(() => { if (!$('#demoOut')) return; out.insertAdjacentHTML('beforeend', `<div class="demo-row">${ftile(r.f,'sm')}<div class="grow"><div class="nm">${esc(r.f.n)}</div><div class="sub">${esc(amountLabel(r.f, r.g, r.ps))}</div></div><b>${r0(r.f.k*r.g/100)} <span class="tiny muted">ккал</span></b></div>`); }, 250 + i*260));
       UI.demoT = setTimeout(cycle, 3200 + rows.length*260);
     };
@@ -574,7 +610,7 @@ function renderAddBody(){
   const segs = splitInput(q).map(parseSeg).filter(s => s.query);
   if (segs.length > 1){
     ADD.ovr = ADD.ovr || {};
-    const rows = segs.map(ps => { const o = ADD.ovr[ps.raw]; if (o) return {ps, f:o.f, g:o.g, l:o.l}; const best = search(ps.query, 1)[0]; const f = best && best.f; return {ps, f, g: f ? gramsFor(f, ps) : 0, l: f ? amountLabel(f, gramsFor(f, ps), ps) : ''}; });
+    const rows = segs.map(ps => { const o = ADD.ovr[ps.raw]; if (o) return {ps, f:o.f, g:o.g, l:o.l}; const best = search(ps.query, 1, ps.unit)[0]; const f = best && best.f; return {ps, f, g: f ? gramsFor(f, ps) : 0, l: f ? amountLabel(f, gramsFor(f, ps), ps) : ''}; });
     ADD.multi = rows;
     const ok = rows.filter(r => r.f);
     const tot = ok.reduce((a, r) => a + r.f.k*r.g/100, 0);
@@ -585,7 +621,7 @@ function renderAddBody(){
     body.innerHTML = h; return;
   }
   const ps = segs[0] || parseSeg(q);
-  const res = search(ps.query || q);
+  const res = search(ps.query || q, 30, ps.unit);
   ADD.ps = ps; ADD.best = res[0] ? res[0].s : 0;
   const hasAmt = ps.qty!=null || ps.unit || ps.mass;
   if (res.length){
@@ -1162,7 +1198,7 @@ const A = {
   },
   multiEdit: el => {
     const r = ADD.multi[+el.dataset.v]; if (!r) return;
-    const alts = search(r.ps.query, 10);
+    const alts = search(r.ps.query, 10, r.ps.unit);
     const sh = openSheet(`<div class="sheet-head"><h2>Уточнить</h2><button class="icon-btn" data-act="close" aria-label="Закрыть">${icon('x',19,2.4)}</button></div>
       <div class="sheet-body"><p class="hint" style="margin-top:0">«${esc(r.ps.raw)}» — выбери подходящий вариант:</p>
       ${alts.map(a => { const g = gramsFor(a.f, r.ps); return `<button class="res" data-alt="${esc(a.f.id)}" data-g="${g}">${ftile(a.f)}<div class="grow"><div class="nm">${esc(a.f.n)}</div><div class="sub">${esc(amountLabel(a.f, g, r.ps))}</div></div><div class="k">${r0(a.f.k*g/100)}<small>ккал</small></div></button>`; }).join('')}<div style="height:10px"></div></div>`);
