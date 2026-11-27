@@ -118,13 +118,15 @@ function calcGoals(p){
 
 // ───────────────────────── поиск по базе
 const STOP = new Set(['и','с','со','в','во','на','из','по','к','у','о','а','для','или','от']);
-const ENDS = ['ями','ами','ого','его','ому','ему','ыми','ими','ией','ия','ие','ий','ая','яя','ое','ее','ой','ей','ый','ые','ую','юю','ов','ев','ах','ях','ам','ям','ом','ем','ок','ек','а','я','ы','и','у','ю','е','о','ь','й'];
+const ENDS = ['ями','ами','ых','их','ого','его','ому','ему','ыми','ими','ией','ия','ие','ий','ая','яя','ое','ее','ой','ей','ый','ые','ую','юю','ов','ев','ах','ях','ам','ям','ом','ем','ок','ек','а','я','ы','и','у','ю','е','о','ь','й'];
 const norm = s => String(s).toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9%]+/g,' ').trim();
 function stem(w){
   if (/^\d/.test(w) || w.length < 4) return w;
   for (const e of ENDS) if (w.endsWith(e) && w.length - e.length >= 3) return w.slice(0, -e.length);
   return w;
 }
+// способ приготовления и уточнения — второстепенны: «жареный минтай» — это прежде всего минтай
+const MODS = new Set(['жарен','варен','отварн','запечен','запеченн','тушен','копчен','солен','маринован','свеж','домашн','гриль','пар','пару','печен','сыр','сыро','жар']);
 const toks = s => norm(s).split(' ').filter(w => w && !STOP.has(w)).map(stem);
 function lev1(a, b){ // расстояние Левенштейна ≤ 1?
   if (Math.abs(a.length-b.length) > 1) return false;
@@ -201,6 +203,7 @@ function searchCore(q, limit=30, unit=null){
           else if (t.length>=5 && lev1(t,w)) b = Math.max(b, fz);
         }
       }
+      if (MODS.has(t) && qt.length > 1) b *= 0.35;
       if (b) matched++;
       s += b;
     }
@@ -234,7 +237,7 @@ const UNITS = [
   [/^(чл|ложечк[а-яa-z]*)$/, 'ч.л.'],
   [/^(стакан[а-яa-z]*|кружк[а-яa-z]*|кружек)$/, 'стакан'],
   [/^(чашк[а-яa-z]*|чашек|чашечк[а-яa-z]*)$/, 'чашка'],
-  [/^(тарел[а-яa-z]*)$/, 'тарелка'],
+  [/^(тарел[а-яa-z]*|миск[а-я]*)$/, 'тарелка'],
   [/^(порци[а-яa-z]*)$/, 'порция'],
   [/^(кусок|куска|кусков|кусочк[а-яa-z]*|кусочек)$/, 'кусок'],
   [/^(ломтик[а-яa-z]*|ломт[а-яa-z]*|слайс[а-яa-z]*)$/, 'ломтик'],
@@ -273,11 +276,11 @@ function splitInput(text){
   // «биг мак и картошка фри» — два продукта; «огурцы и помидоры» в составе салата — оставляем, если фраза целиком известна
   const out = [];
   for (const seg of parts){
-    const m = seg.split(/\s+и\s+/i);
+    const m = seg.split(/\s+(?:и|с|со)\s+/i);
     if (m.length === 2){
       const whole = search(parseSeg(seg).query, 1)[0];
       const a = search(parseSeg(m[0]).query, 1)[0], b = search(parseSeg(m[1]).query, 1)[0];
-      if ((!whole || whole.s < 40) && a && b && a.cov === 1 && b.cov === 1 && a.s >= 14 && b.s >= 14){ out.push(m[0].trim(), m[1].trim()); continue; }
+      if ((!whole || whole.s < 40) && a && b && a.cov === 1 && b.cov === 1 && a.s >= 8 && b.s >= 8){ out.push(m[0].trim(), m[1].trim()); continue; }
     }
     out.push(seg);
   }
@@ -292,12 +295,15 @@ function parseSeg(seg){
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/(\d)([a-zа-я])/g, '$1 $2')
     .replace(/[()]/g,' ');
+  let eggMass = null;
+  s = s.replace(/из\s+(\d+|одного|двух|трех|трёх|четырех|четырёх|пяти)\s+яи[цч][а-я]*/, (m, n) => { const v = {'одного':1,'двух':2,'трех':3,'трёх':3,'четырех':4,'четырёх':4,'пяти':5}[n] || +n; eggMass = v*60; return ' '; });
   const words = s.split(/\s+/).filter(Boolean);
   let qty = null, unit = null, mass = null, rest = [];
+  if (eggMass){ qty = 1; mass = eggMass; }
   for (let i=0; i<words.length; i++){
     const w = words[i].replace(/[.:]$/,'');
     if (/^\d+(\.\d+)?$/.test(w) && qty===null){ qty = +w; continue; }
-    if (NUMW[w] !== undefined && qty===null){ qty = NUMW[w]; continue; }
+    if (NUMW[w] !== undefined && qty===null && !(w==='пару' && words[i-1]==='на')){ qty = NUMW[w]; continue; }
     if (w==='x' || w==='х' || w==='по'){ continue; }
     const u = unitOf(w);
     if (u && !unit && !mass){ if (u.u==='mass') mass = u.m; else unit = u.u; continue; }
@@ -312,6 +318,11 @@ function gramsFor(f, ps){
     if (ps.qty >= 15) return ps.qty;                         // «курица 200» — это граммы
     return ps.qty * portionG(f, 'шт');
   }
+  return defaultG(f);
+}
+function defaultG(f){
+  const p = f.por || [], sht = p.find(x => x.u === 'шт'), por = p.find(x => x.u === 'порция' || x.u === 'тарелка');
+  if (sht && por && sht.g < 60 && por.g > sht.g*3) return por.g;
   return portionG(f, 'шт');
 }
 function amountLabel(f, g, ps){
