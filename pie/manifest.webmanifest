@@ -1,6 +1,6 @@
 {
-  "name": "Лагуна — калории и БЖУ",
-  "short_name": "Лагуна",
+  "name": "Pie — калории и БЖУ",
+  "short_name": "Pie",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

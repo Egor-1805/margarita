@@ -1,11 +1,11 @@
-/* Лагуна — дневник калорий и БЖУ. Vanilla JS, данные в localStorage устройства. */
+/* Pie — дневник калорий и БЖУ. Vanilla JS, данные в localStorage устройства. */
 (() => {
 'use strict';
 
 // ───────────────────────── константы
 const KEY = 'laguna.v1';
 const KEEP_DAYS = 365;
-const APP = 'Лагуна';
+const APP = 'Pie';
 const CATS = {
   meat:['beef','#ff9b8a','#d9534f'], fish:['fish','#8fd0ff','#3b7fc4'], egg:['egg','#ffe39a','#e0a23b'], dairy:['milk','#c3d6f7','#7189c2'],
   grain:['wheat','#f6d48f','#c38a42'], bread:['croissant','#f5c98a','#c47f3e'], bake:['croissant','#ffc78f','#d27a3c'], veg:['carrot','#9fe8a8','#3f9f5c'],
