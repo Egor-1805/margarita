@@ -335,7 +335,7 @@ function renderOnboarding(){
   let body = '', can = true, cta = 'Далее';
   if (st===0){
     body = `<div class="welcome">
-      <div class="orb">${IC.logo}</div>
+      <div class="orb"><img src="icons/mark.png" alt="pie" class="orb-mark"></div>
       <h1 class="brand">${APP}</h1>
       <p class="tagline">Дневник питания, в который хочется возвращаться каждый день</p>
       <div class="card demo"><div class="small muted" style="margin:0 2px 8px">Просто напиши, что съел — остальное посчитаю</div>
@@ -762,24 +762,70 @@ function openCustom(prefill={}){
   sh.querySelectorAll('#ocrL .chip').forEach(c => c.addEventListener('click', () => { st.lang = c.dataset.l; S.ocrLang = st.lang; save(); sh.querySelectorAll('#ocrL .chip').forEach(x => x.classList.toggle('on', x===c)); }));
   sh.querySelector('[data-scan=camera]').addEventListener('click', () => q('fCam').click());
   sh.querySelector('[data-scan=gallery]').addEventListener('click', () => q('fGal').click());
+  // рамка: выделить только табличку «пищевая ценность»
   const onFile = async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-    const box = q('scanBox'); const url = URL.createObjectURL(file);
-    box.innerHTML = `<img class="photo-prev" src="${url}" alt=""><div class="scan-state"><div class="spinner"></div><div class="grow"><div id="scS">Готовлю фото…</div><div class="pbar"><i id="scP" style="width:5%"></i></div></div></div>`;
+    const box = q('scanBox'); let src = URL.createObjectURL(file);
+    const R = {x:.06, y:.06, w:.88, h:.88};
+    const draw = () => { const r = q('cRect'); if (r) Object.assign(r.style, {left:R.x*100+'%', top:R.y*100+'%', width:R.w*100+'%', height:R.h*100+'%'}); };
+    const view = () => {
+      box.innerHTML = `<div class="crop-wrap"><div class="crop" id="cBox"><img id="cImg" src="${src}" alt=""><div class="crop-rect" id="cRect"><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div></div>
+        <p class="hint">Выдели рамкой только табличку с цифрами — так распознавание намного точнее</p>
+        <div class="row" style="margin-bottom:14px"><button class="btn ghost small" id="cRot">${icon('rotate-ccw',16)} Повернуть</button><button class="btn small" id="cGo" style="flex:1">${icon('scan-line',17)} Распознать</button></div>`;
+      draw();
+      const sb = box.closest('.sheet-body'); if (sb) setTimeout(() => sb.scrollTo({top: box.getBoundingClientRect().top - sb.getBoundingClientRect().top + sb.scrollTop - 8, behavior:'smooth'}), 60);
+      const cb = q('cBox'); let drag = null;
+      cb.addEventListener('pointerdown', ev => {
+        const h = ev.target.dataset.h || (ev.target.id === 'cRect' ? 'move' : null); if (!h) return;
+        ev.preventDefault(); cb.setPointerCapture(ev.pointerId);
+        drag = {h, x0:ev.clientX, y0:ev.clientY, r:Object.assign({}, R), W:cb.clientWidth, H:cb.clientHeight};
+      });
+      cb.addEventListener('pointermove', ev => {
+        if (!drag) return; const dx = (ev.clientX-drag.x0)/drag.W, dy = (ev.clientY-drag.y0)/drag.H, o = drag.r, m = .08;
+        if (drag.h === 'move'){ R.x = Math.min(Math.max(0, o.x+dx), 1-o.w); R.y = Math.min(Math.max(0, o.y+dy), 1-o.h); }
+        else {
+          if (drag.h.includes('l')){ const nx = Math.min(Math.max(0, o.x+dx), o.x+o.w-m); R.w = o.w + (o.x-nx); R.x = nx; }
+          if (drag.h.includes('r')){ R.w = Math.min(Math.max(m, o.w+dx), 1-o.x); }
+          if (drag.h.includes('t')){ const ny = Math.min(Math.max(0, o.y+dy), o.y+o.h-m); R.h = o.h + (o.y-ny); R.y = ny; }
+          if (drag.h.includes('b')){ R.h = Math.min(Math.max(m, o.h+dy), 1-o.y); }
+        }
+        draw();
+      });
+      const end = () => { drag = null; }; cb.addEventListener('pointerup', end); cb.addEventListener('pointercancel', end);
+      q('cRot').addEventListener('click', async () => {
+        const img = q('cImg'); const c = document.createElement('canvas'); c.width = img.naturalHeight; c.height = img.naturalWidth;
+        const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI/2); x.drawImage(img, 0, 0);
+        const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .95)); src = URL.createObjectURL(b);
+        Object.assign(R, {x:.06, y:.06, w:.88, h:.88}); view(); haptic();
+      });
+      q('cGo').addEventListener('click', async () => {
+        const img = q('cImg'), W = img.naturalWidth, H = img.naturalHeight;
+        const c = document.createElement('canvas'); c.width = Math.round(R.w*W); c.height = Math.round(R.h*H);
+        c.getContext('2d').drawImage(img, R.x*W, R.y*H, c.width, c.height, 0, 0, c.width, c.height);
+        const crop = await new Promise(r => c.toBlob(r, 'image/png'));
+        runScan(crop, c.toDataURL('image/jpeg', .7));
+      });
+    };
+    view();
+  };
+  const runScan = async (blob, preview) => {
+    const box = q('scanBox');
+    box.innerHTML = `<img class="photo-prev" src="${preview}" alt=""><div class="scan-state"><div class="spinner"></div><div class="grow"><div id="scS">Готовлю фото…</div><div class="pbar"><i id="scP" style="width:4%"></i></div></div></div>`;
     try {
-      const {vals} = await scanLabel(file, st.lang, (t, p) => { const a = q('scS'), b = q('scP'); if (a) a.textContent = t; if (b) b.style.width = Math.round(p*100)+'%'; });
+      const {vals, text} = await scanLabel(blob, st.lang, (t, p) => { const a = q('scS'), b = q('scP'); if (a) a.textContent = t; if (b) b.style.width = Math.round(p*100)+'%'; });
       let msg;
       if (!vals.found){
-        msg = `${icon('info',18)} <span>Не получилось прочитать цифры. Сфотографируй табличку ближе и ровнее, при хорошем свете — или введи вручную ниже.</span>`;
+        msg = `${icon('info',18)} <span>Не получилось прочитать цифры. Проверь язык этикетки, выдели рамкой только табличку и сфотографируй ровно, при хорошем свете — или введи вручную ниже.</span>`;
       } else {
         if (vals.basis === 'serving' && vals.serving){ setBasis('part'); q('cPart').value = vals.serving; }
         else setBasis('100');
         setV('cK', vals.k); setV('cP', vals.p); setV('cF', vals.f); setV('cC', vals.c);
         if (vals.net) q('cU').value = vals.net;
         hint(); haptic();
-        msg = `${icon('check',18,2.6)} <span>Распознал ${vals.found} из 4 значений${vals.basis==='serving'&&vals.serving?` (на порцию ${vals.serving} г — пересчитаю на 100 г)`:''}. Сверь цифры с этикеткой${q('cN').value.trim()?'':' и впиши название'}.</span>`;
+        msg = `${icon('check',18,2.6)} <span>Распознал ${vals.found} из 4 значений${vals.basis==='serving'&&vals.serving?` (на порцию ${vals.serving} г — пересчитаю на 100 г)`:''}. Подсвеченные поля сверь с этикеткой${q('cN').value.trim()?'':' и впиши название'}.</span>`;
       }
-      box.innerHTML = `<img class="photo-prev" src="${url}" alt=""><div class="scan-state">${msg}</div>`;
+      box.innerHTML = `<img class="photo-prev" src="${preview}" alt=""><div class="scan-state">${msg}</div>
+        <details class="ocr-raw"><summary>Что прочитано с фото</summary><pre>${esc(text.trim())}</pre></details>`;
     } catch(err){
       box.innerHTML = `<div class="scan-state">${icon('info',18)} <span>Для распознавания нужен интернет (языковая модель скачивается один раз). Попробуй ещё раз или введи вручную.</span></div>`;
     }
